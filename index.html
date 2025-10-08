@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengumpulan Tugas Online</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Elegan: Playfair Display untuk judul, Montserrat untuk body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* --- Definisi Tema Warna Hitam & Emas --- */
+        :root {
+            --primary-color: #D4AF37; /* Emas Kusam */
+            --primary-hover: #E6C35C;
+            --secondary-color: #8A8A8A; /* Abu-abu */
+            --secondary-hover: #A0A0A0;
+            --danger-color: #C04040; /* Merah Kusam */
+            --danger-hover: #D9534F;
+            --background-color: #1a1a1a; /* Hampir Hitam */
+            --card-background: #2b2b2b; /* Arang */
+            --text-primary: #F5F5DC; /* Krem */
+            --text-secondary: #a0a0a0; /* Abu-abu Terang */
+            --header-font: 'Playfair Display', serif;
+            --body-font: 'Montserrat', sans-serif;
+        }
+
+        body {
+            font-family: var(--body-font);
+            background-color: var(--background-color);
+            color: var(--text-primary);
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-family: var(--header-font);
+            color: var(--primary-color);
+        }
+
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .modal-backdrop {
+            background-color: rgba(0,0,0,0.7);
+            backdrop-filter: blur(2px);
+        }
+
+        .custom-input {
+            background-color: #333;
+            border: 1px solid #555;
+            color: var(--text-primary);
+        }
+        .custom-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.5);
+        }
+        .custom-input::placeholder {
+            color: #777;
+        }
+        /* Custom styles for date-time input */
+        input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+        }
+
+
+        /* --- Latar Belakang Partikel --- */
+        #particle-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+        }
+        .particle {
+            position: absolute;
+            background-color: var(--primary-color);
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: rise linear infinite;
+        }
+        @keyframes rise {
+            0% { transform: translateY(100vh) scale(0.5); }
+            100% { transform: translateY(-10vh) scale(1); }
+        }
+
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2b2b2b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-color);
+        }
+    </style>
+</head>
+<body class="text-gray-200">
+
+    <div id="particle-container"></div>
+
+    <!-- Halaman Login -->
+    <div id="login-page" class="flex items-center justify-center min-h-screen p-4">
+        <div class="w-full max-w-md p-8 space-y-6 bg-transparent border-2 border-gray-700 rounded-xl shadow-lg fade-in" style="background-color: rgba(43, 43, 43, 0.5); backdrop-filter: blur(5px);">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold">Selamat Datang</h1>
+                <p class="mt-2 text-gray-400">Portal Pengumpulan Tugas</p>
+            </div>
+            
+            <form id="login-form" class="space-y-6">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-400">Username</label>
+                    <input id="username" name="username" type="text" required class="w-full px-3 py-2 mt-1 rounded-md shadow-sm custom-input" placeholder="Masukkan username">
+                </div>
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-400">Password</label>
+                    <input id="password" name="password" type="password" required class="w-full px-3 py-2 mt-1 rounded-md shadow-sm custom-input" placeholder="Masukkan password">
+                </div>
+                <p id="login-error" class="text-sm text-red-400 hidden">Username atau password salah.</p>
+                <div>
+                    <button type="submit" class="w-full px-4 py-2 font-semibold text-gray-900 rounded-md transition duration-300 hover:shadow-lg hover:shadow-yellow-500/20" style="background-color: var(--primary-color); hover:background-color: var(--primary-hover);">
+                        Login
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Halaman Utama Aplikasi -->
+    <div id="app-page" class="hidden">
+        <header class="shadow-md sticky top-0 z-10" style="background-color: var(--card-background);">
+            <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+                <h1 class="text-2xl font-bold">Dashboard Tugas</h1>
+                <div class="flex items-center space-x-4">
+                    <span id="user-info" class="text-gray-300 hidden sm:block"></span>
+                    <button id="logout-btn" class="px-4 py-2 text-sm font-medium text-white rounded-md transition" style="background-color: var(--danger-color); hover:background-color: var(--danger-hover);">Logout</button>
+                </div>
+            </nav>
+        </header>
+
+        <main class="container mx-auto p-6">
+            <!-- Tampilan Admin/Guru -->
+            <div id="teacher-view" class="hidden">
+                <!-- Konten akan dirender oleh JavaScript -->
+            </div>
+
+            <!-- Tampilan Siswa -->
+            <div id="student-view" class="hidden">
+                 <h2 class="text-3xl font-bold mb-6">Tugas yang Tersedia</h2>
+                 <div id="assignment-list-student" class="space-y-4"></div>
+            </div>
+            
+            <!-- Detail Tugas (untuk admin/guru) -->
+            <div id="assignment-details-view" class="hidden mt-8 p-6 rounded-xl shadow-lg fade-in" style="background-color: var(--card-background);"></div>
+        </main>
+    </div>
+
+    <!-- Modal Tambah/Edit Tugas (untuk admin/guru) -->
+    <div id="assignment-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+        <div class="w-full max-w-lg p-8 rounded-xl shadow-2xl fade-in" style="background-color: var(--card-background);">
+            <h3 id="assignment-modal-title" class="text-2xl font-bold mb-6">Buat Tugas Baru</h3>
+            <form id="assignment-form" class="space-y-4">
+                <input type="hidden" id="assignment-id">
+                <input type="text" id="title" class="w-full mt-1 p-2 rounded-md custom-input" required placeholder="Judul Tugas">
+                <textarea id="description" rows="4" class="w-full mt-1 p-2 rounded-md custom-input" required placeholder="Deskripsi Tugas"></textarea>
+                <input type="datetime-local" id="deadline" class="w-full mt-1 p-2 rounded-md custom-input" required>
+                <div class="flex justify-end space-x-4 pt-4">
+                    <button type="button" class="cancel-btn px-6 py-2 rounded-md transition hover:bg-gray-600" style="background-color: var(--secondary-color);">Batal</button>
+                    <button type="submit" class="px-6 py-2 text-gray-900 rounded-md transition" style="background-color: var(--primary-color);">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal Pengumpulan Tugas (untuk siswa) -->
+    <div id="submit-assignment-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+        <div class="w-full max-w-lg p-8 rounded-xl shadow-2xl fade-in" style="background-color: var(--card-background);">
+            <h3 id="submit-modal-title" class="text-2xl font-bold mb-6">Kumpulkan Tugas</h3>
+            <form id="submit-assignment-form" class="space-y-4">
+                <input type="hidden" id="submit-assignment-id">
+                <input type="file" id="file-upload" class="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-yellow-100 file:text-yellow-700 hover:file:bg-yellow-200" required>
+                <textarea id="student-comment" rows="3" class="w-full mt-1 p-2 rounded-md custom-input" placeholder="Komentar (Opsional)"></textarea>
+                <div class="flex justify-end space-x-4 pt-4">
+                    <button type="button" class="cancel-btn px-6 py-2 rounded-md transition hover:bg-gray-600" style="background-color: var(--secondary-color);">Batal</button>
+                    <button type="submit" class="px-6 py-2 text-gray-900 rounded-md transition" style="background-color: var(--primary-color);">Kumpulkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Manajemen Pengguna (untuk admin) -->
+    <div id="user-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+        <div class="w-full max-w-lg p-8 rounded-xl shadow-2xl fade-in" style="background-color: var(--card-background);">
+            <h3 id="user-modal-title" class="text-2xl font-bold mb-6">Tambah Pengguna Baru</h3>
+            <form id="user-form" class="space-y-4">
+                <input type="hidden" id="user-id">
+                <div>
+                    <label for="user-name" class="text-sm font-medium text-gray-400">Nama Lengkap</label>
+                    <input type="text" id="user-name" class="w-full mt-1 p-2 rounded-md custom-input" required>
+                </div>
+                <div>
+                    <label for="user-username" class="text-sm font-medium text-gray-400">Username</label>
+                    <input type="text" id="user-username" class="w-full mt-1 p-2 rounded-md custom-input" required>
+                </div>
+                <div>
+                    <label for="user-password" class="text-sm font-medium text-gray-400">Password</label>
+                    <input type="password" id="user-password" class="w-full mt-1 p-2 rounded-md custom-input">
+                </div>
+                <div>
+                    <label for="user-role" class="text-sm font-medium text-gray-400">Peran</label>
+                    <select id="user-role" class="w-full mt-1 p-2 rounded-md custom-input bg-[#333]" required>
+                        <option value="student">Siswa</option>
+                        <option value="teacher">Guru</option>
+                    </select>
+                </div>
+                <p id="user-form-error" class="text-sm text-red-400 hidden"></p>
+                <div class="flex justify-end space-x-4 pt-4">
+                    <button type="button" class="cancel-btn px-6 py-2 rounded-md transition hover:bg-gray-600" style="background-color: var(--secondary-color);">Batal</button>
+                    <button type="submit" class="px-6 py-2 text-gray-900 rounded-md transition" style="background-color: var(--primary-color);">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+        <div class="w-full max-w-sm p-6 rounded-xl shadow-2xl fade-in" style="background-color: var(--card-background);">
+            <h3 id="confirm-title" class="text-lg font-bold mb-4">Konfirmasi</h3>
+            <p id="confirm-text" class="text-gray-300 mb-6">Apakah Anda yakin?</p>
+            <div class="flex justify-end space-x-4">
+                <button id="confirm-cancel" class="px-6 py-2 rounded-md transition hover:bg-gray-600" style="background-color: var(--secondary-color);">Batal</button>
+                <button id="confirm-ok" class="px-6 py-2 text-white rounded-md transition" style="background-color: var(--danger-color);">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- Inisialisasi Data & State ---
+    const initData = () => {
+        if (!localStorage.getItem('users')) {
+            const users = [
+                { id: 1, username: 'admin', password: '222', role: 'admin', name: 'Super Admin' },
+                { id: 2, username: 'guru', password: '333', role: 'teacher', name: 'Admin Guru' },
+                { id: 3, username: 'siswa', password: '444', role: 'student', name: 'Siswa Rajin' },
+                { id: 4, username: 'budi', password: '444', role: 'student', name: 'Budi Hartono' }
+            ];
+            localStorage.setItem('users', JSON.stringify(users));
+        }
+        if (!localStorage.getItem('assignments')) localStorage.setItem('assignments', JSON.stringify([]));
+        if (!localStorage.getItem('submissions')) localStorage.setItem('submissions', JSON.stringify([]));
+    };
+    initData();
+
+    // --- Referensi Elemen DOM ---
+    const particleContainer = document.getElementById('particle-container');
+    const loginPage = document.getElementById('login-page');
+    const appPage = document.getElementById('app-page');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const logoutBtn = document.getElementById('logout-btn');
+    const userInfo = document.getElementById('user-info');
+    const teacherView = document.getElementById('teacher-view');
+    const studentView = document.getElementById('student-view');
+    const assignmentDetailsView = document.getElementById('assignment-details-view');
+    const assignmentModal = document.getElementById('assignment-modal');
+    const assignmentModalTitle = document.getElementById('assignment-modal-title');
+    const assignmentForm = document.getElementById('assignment-form');
+    const submitAssignmentModal = document.getElementById('submit-assignment-modal');
+    const submitAssignmentForm = document.getElementById('submit-assignment-form');
+    const submitModalTitle = document.getElementById('submit-modal-title');
+    const submitAssignmentIdInput = document.getElementById('submit-assignment-id');
+    const userModal = document.getElementById('user-modal');
+    const userForm = document.getElementById('user-form');
+    const confirmModal = document.getElementById('confirm-modal');
+
+
+    let currentUser = null;
+
+    // --- Fungsi Helper & Utility ---
+    const getUsers = () => JSON.parse(localStorage.getItem('users'));
+    const saveUsers = (users) => localStorage.setItem('users', JSON.stringify(users));
+    const getAssignments = () => JSON.parse(localStorage.getItem('assignments'));
+    const getSubmissions = () => JSON.parse(localStorage.getItem('submissions'));
+    const saveAssignments = (assignments) => localStorage.setItem('assignments', JSON.stringify(assignments));
+    const saveSubmissions = (submissions) => localStorage.setItem('submissions', JSON.stringify(submissions));
+
+    const showPage = (page) => {
+        loginPage.classList.add('hidden');
+        appPage.classList.add('hidden');
+        page.classList.remove('hidden');
+    };
+
+    const formatDate = (dateString) => {
+        if (!dateString) return 'N/A';
+        const options = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+        return new Date(dateString).toLocaleDateString('id-ID', options);
+    };
+    
+    const getStatusInfo = (deadline) => {
+        return new Date() > new Date(deadline) ? { text: 'Ditutup', color: 'red' } : { text: 'Buka', color: 'green' };
+    };
+
+    const toDateTimeLocal = (date) => {
+        const dt = new Date(date);
+        dt.setMinutes(dt.getMinutes() - dt.getTimezoneOffset());
+        return dt.toISOString().slice(0, 16);
+    };
+
+    const createParticles = () => {
+        const particleCount = 20;
+        if (particleContainer.children.length > 0) return;
+        for (let i = 0; i < particleCount; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            const size = Math.random() * 5 + 1;
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            particle.style.left = `${Math.random() * 100}vw`;
+            particle.style.animationDuration = `${10 + Math.random() * 10}s`;
+            particle.style.animationDelay = `${Math.random() * 10}s`;
+            particleContainer.appendChild(particle);
+        }
+    };
+    
+    // Custom confirmation function
+    const showConfirmation = (title, text, onConfirm) => {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-text').textContent = text;
+        confirmModal.style.display = 'flex';
+
+        const confirmOk = document.getElementById('confirm-ok');
+        const confirmCancel = document.getElementById('confirm-cancel');
+
+        const handleConfirm = () => {
+            onConfirm();
+            closeConfirm();
+        };
+
+        const closeConfirm = () => {
+            confirmModal.style.display = 'none';
+            confirmOk.removeEventListener('click', handleConfirm);
+            confirmCancel.removeEventListener('click', closeConfirm);
+        };
+
+        confirmOk.addEventListener('click', handleConfirm);
+        confirmCancel.addEventListener('click', closeConfirm);
+    };
+
+
+    // --- Logika Login & Logout ---
+    loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const username = e.target.username.value;
+        const password = e.target.password.value;
+        const user = getUsers().find(u => u.username === username && u.password === password);
+        if (user) {
+            currentUser = user;
+            sessionStorage.setItem('currentUser', JSON.stringify(user));
+            renderApp();
+            showPage(appPage);
+        } else {
+            loginError.classList.remove('hidden');
+        }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+        currentUser = null;
+        sessionStorage.removeItem('currentUser');
+        assignmentDetailsView.classList.add('hidden');
+        loginForm.reset();
+        loginError.classList.add('hidden');
+        showPage(loginPage);
+        createParticles(); // Re-create particles on logout
+    });
+    
+    const checkLoginStatus = () => {
+        const user = sessionStorage.getItem('currentUser');
+        if(user){
+            currentUser = JSON.parse(user);
+            renderApp();
+            showPage(appPage);
+        } else {
+            showPage(loginPage);
+            createParticles();
+        }
+    };
+    
+    // --- Render Logika ---
+    const renderApp = () => {
+        if (!currentUser) return;
+        userInfo.textContent = `Selamat datang, ${currentUser.name} (${currentUser.role})`;
+        teacherView.classList.add('hidden');
+        studentView.classList.add('hidden');
+        if (currentUser.role === 'teacher' || currentUser.role === 'admin') {
+            teacherView.classList.remove('hidden');
+            renderTeacherDashboard();
+        } else {
+            studentView.classList.remove('hidden');
+            renderStudentDashboard();
+        }
+    };
+    
+    // --- Tampilan & Fungsionalitas Admin/Guru ---
+    const renderTeacherDashboard = () => {
+        const assignments = getAssignments().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        
+        const assignmentsHTML = assignments.length === 0 
+            ? `<p class="text-gray-400 col-span-full">Belum ada tugas yang dibuat.</p>`
+            : assignments.map(assignment => {
+                const submissions = getSubmissions().filter(s => s.assignmentId === assignment.id);
+                const status = getStatusInfo(assignment.deadline);
+                const deleteButton = currentUser.role === 'admin' 
+                    ? `<button data-id="${assignment.id}" class="delete-assignment-btn text-xs font-semibold px-2 py-1 rounded-md transition" style="background-color: var(--danger-color);">Hapus</button>` 
+                    : '';
+
+                return `
+                    <div class="p-5 rounded-lg shadow-md flex flex-col justify-between" style="background-color: var(--card-background);">
+                        <div>
+                            <div class="flex justify-between items-start">
+                                <h3 class="text-lg font-bold cursor-pointer view-details-btn hover:underline" data-id="${assignment.id}">${assignment.title}</h3>
+                                <span class="text-xs font-semibold px-2 py-1 rounded-full bg-${status.color}-800/50 text-${status.color}-300">${status.text}</span>
+                            </div>
+                            <p class="text-sm text-gray-400 mt-2 line-clamp-2">${assignment.description}</p>
+                            <div class="mt-4 pt-4 border-t border-gray-600 text-sm text-gray-400">
+                                <p><strong>Deadline:</strong> ${formatDate(assignment.deadline)}</p>
+                                <p><strong>Terkumpul:</strong> ${submissions.length} / ${getUsers().filter(u => u.role === 'student').length}</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-end items-center gap-2 mt-4">
+                            <button data-id="${assignment.id}" class="edit-assignment-btn text-xs font-semibold px-2 py-1 rounded-md transition" style="background-color: var(--secondary-color);">Edit</button>
+                            ${deleteButton}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+        let userManagementHTML = '';
+        if (currentUser.role === 'admin') {
+            const users = getUsers().filter(u => u.role !== 'admin');
+            userManagementHTML = `
+                <div class="mt-12">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-3xl font-bold">Manajemen Pengguna</h2>
+                        <button id="add-user-btn" class="px-5 py-2 font-semibold text-gray-900 rounded-lg transition shadow-md" style="background-color: var(--primary-color);">
+                            + Tambah Pengguna
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto rounded-lg border border-gray-700">
+                        <table class="min-w-full" style="background-color: var(--card-background);">
+                            <thead class="border-b border-gray-600">
+                                <tr>
+                                    <th class="p-4 text-left font-semibold">Nama</th>
+                                    <th class="p-4 text-left font-semibold">Username</th>
+                                    <th class="p-4 text-left font-semibold">Peran</th>
+                                    <th class="p-4 text-right font-semibold">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${users.map(user => `
+                                    <tr class="border-b border-gray-700 last:border-b-0">
+                                        <td class="p-4">${user.name}</td>
+                                        <td class="p-4">${user.username}</td>
+                                        <td class="p-4 capitalize">${user.role === 'teacher' ? 'Guru' : 'Siswa'}</td>
+                                        <td class="p-4 text-right space-x-2">
+                                            <button data-id="${user.id}" class="edit-user-btn text-xs font-semibold px-2 py-1 rounded-md" style="background-color: var(--secondary-color);">Edit</button>
+                                            <button data-id="${user.id}" class="delete-user-btn text-xs font-semibold px-2 py-1 rounded-md" style="background-color: var(--danger-color);">Hapus</button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+        
+        teacherView.innerHTML = `
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold">Daftar Tugas</h2>
+                <button id="add-assignment-btn" class="px-5 py-2 font-semibold text-gray-900 rounded-lg transition shadow-md" style="background-color: var(--primary-color);">
+                    + Tambah Tugas Baru
+                </button>
+            </div>
+            <div id="assignment-list-teacher" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${assignmentsHTML}</div>
+            ${userManagementHTML}
+        `;
+    };
+
+    const renderAssignmentDetailsForTeacher = (assignmentId) => {
+        const assignment = getAssignments().find(a => a.id === assignmentId);
+        const submissions = getSubmissions().filter(s => s.assignmentId === assignmentId);
+        const students = getUsers().filter(u => u.role === 'student');
+        
+        assignmentDetailsView.innerHTML = `
+            <button id="back-to-list" class="mb-4 text-sm hover:underline" style="color: var(--primary-color);">&larr; Kembali</button>
+            <h3 class="text-3xl font-bold">${assignment.title}</h3>
+            <p class="text-gray-400 text-sm mb-4">Deadline: ${formatDate(assignment.deadline)}</p>
+            <p class="text-gray-300">${assignment.description.replace(/\n/g, '<br>')}</p>
+            <h4 class="text-2xl font-semibold mb-4 mt-6">Status Pengumpulan Siswa:</h4>
+            <div class="space-y-4">
+                ${students.map(student => {
+                    const submission = submissions.find(s => s.studentId === student.id);
+                    if (submission) {
+                        const isLate = new Date(submission.submittedAt) > new Date(assignment.deadline);
+                        return `
+                            <div class="p-4 bg-gray-800/50 rounded-lg border border-gray-700">
+                                <div class="flex justify-between items-center">
+                                    <p class="font-semibold text-green-400">${student.name}</p>
+                                    <span class="text-xs font-bold px-2 py-1 rounded-full ${isLate ? 'bg-red-800/50 text-red-300' : 'bg-green-800/50 text-green-300'}">
+                                        ${isLate ? 'TERLAMBAT' : 'TEPAT WAKTU'}
+                                    </span>
+                                </div>
+                                <p class="text-sm text-gray-400 mt-1">Dikumpulkan: ${formatDate(submission.submittedAt)}</p>
+                                <p class="text-sm text-gray-300 mt-2"><strong>File:</strong> 
+                                    <a href="#" class="file-link font-medium hover:underline" data-file-name="${submission.fileName}" style="color: var(--primary-color);">${submission.fileName}</a>
+                                </p>
+                                ${submission.studentComment ? `<p class="text-sm text-gray-400 mt-2 italic">"${submission.studentComment}"</p>` : ''}
+                                <div class="mt-3">
+                                    <textarea id="comment-${submission.id}" class="w-full text-sm p-2 border rounded-md custom-input" placeholder="Beri komentar...">${submission.teacherComment || ''}</textarea>
+                                    <button data-submission-id="${submission.id}" class="save-comment-btn mt-2 px-3 py-1 text-xs text-white rounded-md" style="background-color: var(--primary-color); color: #1a1a1a;">Simpan Komentar</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    return `<div class="p-4 bg-gray-800/50 rounded-lg border border-gray-700"><p class="font-semibold text-gray-300">${student.name}</p><p class="text-sm text-red-400 mt-1">Belum Mengumpulkan</p></div>`;
+                }).join('')}
+            </div>
+        `;
+        teacherView.classList.add('hidden');
+        assignmentDetailsView.classList.remove('hidden');
+    };
+
+    // --- Tampilan & Fungsionalitas Siswa ---
+    const renderStudentDashboard = () => {
+        const assignments = getAssignments().sort((a, b) => new Date(b.deadline) - new Date(a.deadline));
+        const assignmentListStudent = document.getElementById('assignment-list-student');
+        assignmentListStudent.innerHTML = assignments.length === 0
+            ? `<p class="text-gray-400">Belum ada tugas yang tersedia.</p>`
+            : assignments.map(assignment => {
+                const submission = getSubmissions().find(s => s.assignmentId === assignment.id && s.studentId === currentUser.id);
+                const status = getStatusInfo(assignment.deadline);
+                const canSubmit = new Date() <= new Date(assignment.deadline);
+                let submissionStatusHTML;
+                if (submission) {
+                    submissionStatusHTML = `
+                        <p class="text-sm font-semibold text-green-400">Tugas Terkumpul (${new Date(submission.submittedAt) > new Date(assignment.deadline) ? 'Terlambat' : 'Tepat Waktu'})</p>
+                        ${submission.teacherComment ? `<div class="mt-2 p-2 bg-yellow-900/50 border-l-4 border-yellow-500 rounded-r-lg text-sm text-yellow-300"><b>Komentar Guru:</b> ${submission.teacherComment}</div>` : ''}
+                    `;
+                } else {
+                    submissionStatusHTML = `<button data-assignment-id="${assignment.id}" data-assignment-title="${assignment.title}" class="submit-btn w-full px-4 py-2 text-sm font-semibold text-gray-900 ${canSubmit ? '' : 'bg-gray-600 cursor-not-allowed'} rounded-md transition" style="${canSubmit ? `background-color: var(--primary-color)` : ''}" ${!canSubmit ? 'disabled' : ''}>${canSubmit ? 'Kumpulkan Tugas' : 'Waktu Habis'}</button>`;
+                }
+                return `
+                    <div class="p-5 rounded-lg shadow-md" style="background-color: var(--card-background);">
+                        <div class="flex justify-between items-start">
+                            <h3 class="text-lg font-bold">${assignment.title}</h3>
+                            <span class="text-xs font-semibold px-2 py-1 rounded-full bg-${status.color}-800/50 text-${status.color}-300">${status.text}</span>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">${assignment.description.replace(/\n/g, '<br>')}</p>
+                        <p class="text-sm text-gray-400 mt-4"><strong>Deadline:</strong> ${formatDate(assignment.deadline)}</p>
+                        <div class="mt-4 pt-4 border-t border-gray-600">${submissionStatusHTML}</div>
+                    </div>
+                `;
+            }).join('');
+    };
+
+    // --- Logika Modal & Form ---
+    const openAssignmentModal = (assignmentId = null) => {
+        assignmentForm.reset();
+        if (assignmentId) {
+            const assignment = getAssignments().find(a => a.id === assignmentId);
+            assignmentModalTitle.textContent = "Edit Tugas";
+            document.getElementById('assignment-id').value = assignment.id;
+            document.getElementById('title').value = assignment.title;
+            document.getElementById('description').value = assignment.description;
+            document.getElementById('deadline').value = toDateTimeLocal(assignment.deadline);
+        } else {
+            assignmentModalTitle.textContent = "Buat Tugas Baru";
+            document.getElementById('assignment-id').value = '';
+        }
+        assignmentModal.style.display = 'flex';
+    };
+
+    const openUserModal = (userId = null) => {
+        userForm.reset();
+        const passwordInput = document.getElementById('user-password');
+        document.getElementById('user-form-error').classList.add('hidden');
+        if (userId) {
+            const user = getUsers().find(u => u.id === userId);
+            document.getElementById('user-modal-title').textContent = "Edit Pengguna";
+            document.getElementById('user-id').value = user.id;
+            document.getElementById('user-name').value = user.name;
+            document.getElementById('user-username').value = user.username;
+            passwordInput.placeholder = "Kosongkan jika tidak ingin mengubah";
+            passwordInput.required = false;
+            document.getElementById('user-role').value = user.role;
+        } else {
+            document.getElementById('user-modal-title').textContent = "Tambah Pengguna Baru";
+            document.getElementById('user-id').value = '';
+            passwordInput.placeholder = "Masukkan password";
+            passwordInput.required = true;
+        }
+        userModal.style.display = 'flex';
+    };
+
+    assignmentForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const assignments = getAssignments();
+        const assignmentId = document.getElementById('assignment-id').value;
+        const assignmentData = {
+            title: e.target.title.value,
+            description: e.target.description.value,
+            deadline: e.target.deadline.value
+        };
+
+        if (assignmentId) { // Edit mode
+            const index = assignments.findIndex(a => a.id == assignmentId);
+            assignments[index] = { ...assignments[index], ...assignmentData };
+        } else { // Add mode
+            assignments.push({
+                id: Date.now(),
+                ...assignmentData,
+                createdAt: new Date().toISOString()
+            });
+        }
+        
+        saveAssignments(assignments);
+        assignmentModal.style.display = 'none';
+        renderTeacherDashboard();
+    });
+
+    userForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        let users = getUsers();
+        const userId = document.getElementById('user-id').value;
+        const username = e.target['user-username'].value;
+        const name = e.target['user-name'].value;
+        const password = e.target['user-password'].value;
+        const role = e.target['user-role'].value;
+        const errorEl = document.getElementById('user-form-error');
+
+        const isUsernameTaken = users.some(u => u.username === username && u.id != userId);
+        if (isUsernameTaken) {
+            errorEl.textContent = 'Username sudah digunakan.';
+            errorEl.classList.remove('hidden');
+            return;
+        }
+
+        if (userId) { // Edit mode
+            const user = users.find(u => u.id == userId);
+            user.name = name;
+            user.username = username;
+            user.role = role;
+            if (password) {
+                user.password = password;
+            }
+        } else { // Add mode
+            users.push({
+                id: Date.now(), name, username, password, role,
+            });
+        }
+        
+        saveUsers(users);
+        userModal.style.display = 'none';
+        renderTeacherDashboard();
+    });
+    
+    submitAssignmentForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const submissions = getSubmissions();
+        const assignmentId = parseInt(document.getElementById('submit-assignment-id').value);
+        const fileInput = document.getElementById('file-upload');
+        const studentComment = document.getElementById('student-comment').value;
+
+        if (fileInput.files.length === 0) {
+            // In a real app, use a non-blocking notification
+            console.error('Silakan pilih file untuk diunggah.');
+            return;
+        }
+
+        submissions.push({
+            id: Date.now(),
+            assignmentId,
+            studentId: currentUser.id,
+            submittedAt: new Date().toISOString(),
+            fileName: fileInput.files[0].name,
+            studentComment,
+            teacherComment: ''
+        });
+
+        saveSubmissions(submissions);
+        submitAssignmentModal.style.display = 'none';
+        renderStudentDashboard();
+    });
+
+    // --- Event Delegation for Dynamic Elements ---
+    document.body.addEventListener('click', (e) => {
+        // Teacher/Admin actions
+        if (e.target.id === 'add-assignment-btn') openAssignmentModal();
+        if (e.target.classList.contains('edit-assignment-btn')) openAssignmentModal(parseInt(e.target.dataset.id));
+        if (e.target.classList.contains('view-details-btn')) renderAssignmentDetailsForTeacher(parseInt(e.target.dataset.id));
+        if (e.target.id === 'back-to-list') {
+            assignmentDetailsView.classList.add('hidden');
+            teacherView.classList.remove('hidden');
+        }
+        
+        if (e.target.classList.contains('delete-assignment-btn')) {
+            const id = parseInt(e.target.dataset.id);
+            showConfirmation('Hapus Tugas', 'Anda yakin ingin menghapus tugas ini beserta semua data pengumpulannya?', () => {
+                let assignments = getAssignments().filter(a => a.id !== id);
+                let submissions = getSubmissions().filter(s => s.assignmentId !== id);
+                saveAssignments(assignments);
+                saveSubmissions(submissions);
+                assignmentDetailsView.classList.add('hidden');
+                renderTeacherDashboard();
+            });
+        }
+
+        if (e.target.classList.contains('save-comment-btn')) {
+            const id = parseInt(e.target.dataset.submissionId);
+            const comment = document.getElementById(`comment-${id}`).value;
+            const submissions = getSubmissions();
+            const sub = submissions.find(s => s.id === id);
+            if (sub) {
+                sub.teacherComment = comment;
+                saveSubmissions(submissions);
+                e.target.textContent = 'Tersimpan!';
+                setTimeout(() => { e.target.textContent = 'Simpan Komentar'; }, 2000);
+            }
+        }
+
+        // Admin-only actions
+        if (e.target.id === 'add-user-btn') openUserModal();
+        if (e.target.classList.contains('edit-user-btn')) openUserModal(parseInt(e.target.dataset.id));
+        if (e.target.classList.contains('delete-user-btn')) {
+            const id = parseInt(e.target.dataset.id);
+            showConfirmation('Hapus Pengguna', 'Anda yakin ingin menghapus pengguna ini?', () => {
+                let users = getUsers().filter(u => u.id !== id);
+                let submissions = getSubmissions().filter(s => s.studentId !== id);
+                saveUsers(users);
+                saveSubmissions(submissions);
+                renderTeacherDashboard();
+            });
+        }
+
+        // Student actions
+        if (e.target.classList.contains('submit-btn')) {
+            const assignmentId = e.target.dataset.assignmentId;
+            const assignmentTitle = e.target.dataset.assignmentTitle;
+            submitModalTitle.textContent = `Kumpulkan Tugas: ${assignmentTitle}`;
+            submitAssignmentIdInput.value = assignmentId;
+            submitAssignmentForm.reset();
+            submitAssignmentModal.style.display = 'flex';
+        }
+
+        // Modal close actions
+        if (e.target.classList.contains('cancel-btn')) {
+            e.target.closest('.modal-backdrop').style.display = 'none';
+        }
+        
+        // Fake file download
+        if (e.target.classList.contains('file-link')) {
+            e.preventDefault();
+             // In a real app, this would be a real link.
+             showConfirmation('Fitur Demo', `Ini adalah demo. File "${e.target.dataset.fileName}" tidak dapat diunduh karena tidak disimpan secara nyata.`, () => {});
+             document.getElementById('confirm-ok').style.display = 'none';
+             document.getElementById('confirm-cancel').textContent = 'Tutup';
+
+        }
+    });
+
+    // --- Initial App Load ---
+    checkLoginStatus();
+});
+</script>
+</body>
+</html>
